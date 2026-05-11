@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>캐릭터 알림 위젯</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: transparent;
+            overflow: hidden;
+        }
+
+        .widget-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            -webkit-app-region: drag;
+        }
+
+        .widget-content {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .widget-image {
+            width: 280px;
+            height: 280px;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.3));
+            animation: bounce 0.6s ease-in-out infinite;
+            -webkit-app-region: no-drag;
+            cursor: grab;
+        }
+
+        .widget-image:active {
+            cursor: grabbing;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+            -webkit-app-region: no-drag;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .close-btn:hover {
+            background: rgba(118, 75, 162, 0.9);
+            transform: scale(1.1);
+        }
+
+        .info-text {
+            position: absolute;
+            bottom: 10px;
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            -webkit-app-region: no-drag;
+            text-shadow: 
+                -1px -1px 0 white,
+                1px -1px 0 white,
+                -1px 1px 0 white,
+                1px 1px 0 white,
+                -2px 0 0 white,
+                2px 0 0 white,
+                0 -2px 0 white,
+                0 2px 0 white,
+                -1px 0 0 white,
+                1px 0 0 white,
+                0 -1px 0 white,
+                0 1px 0 white;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget-container">
+        <div class="widget-content">
+            <button class="close-btn" id="closeBtn">✕</button>
+            <img id="widgetImage" class="widget-image" />
+            <div class="info-text">드래그로 이동 가능</div>
+        </div>
+    </div>
+
+    <script>
+        let gifData = null;
+        let isDragging = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        // GIF 데이터 가져오기
+        async function loadGifData() {
+            try {
+                gifData = await window.widgetAPI.requestGifData();
+                if (gifData) {
+                    document.getElementById('widgetImage').src = gifData;
+                }
+            } catch (error) {
+                console.error('GIF 데이터 로드 실패:', error);
+            }
+        }
+
+        // 위젯 알림
+        if (window.widgetAPI) {
+            window.widgetAPI.onWidgetNotification(() => {
+                loadGifData();
+            });
+
+            window.widgetAPI.onRequestGifData(() => {
+                // 메인 창에서 요청받으면 저장된 데이터 전송
+                if (gifData) {
+                    window.widgetAPI.sendGifData(gifData);
+                }
+            });
+
+            // 초기 GIF 데이터 로드
+            loadGifData();
+        }
+
+        // 닫기 버튼
+        document.getElementById('closeBtn').addEventListener('click', () => {
+            window.close();
+        });
+
+        // 드래그 이동
+        const widget = document.querySelector('.widget-container');
+        const content = document.querySelector('.widget-content');
+
+        content.addEventListener('mousedown', (e) => {
+            if (e.target.id === 'closeBtn') return;
+            isDragging = true;
+            dragOffsetX = e.clientX;
+            dragOffsetY = e.clientY;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const deltaX = e.clientX - dragOffsetX;
+                const deltaY = e.clientY - dragOffsetY;
+                
+                const currentPos = window.screenX || 0;
+                window.moveTo(currentPos + deltaX, window.screenY + deltaY);
+                
+                dragOffsetX = e.clientX;
+                dragOffsetY = e.clientY;
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+    </script>
+</body>
+</html>

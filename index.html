@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="주기적으로 캐릭터가 나타나 알려주는 앱">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="캐릭터 알림">
+    <meta name="apple-mobile-web-app-icon" content="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23667eea' width='192' height='192'/><circle cx='96' cy='96' r='50' fill='%23FFD700'/></svg>">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23667eea' width='100' height='100'/><circle cx='50' cy='50' r='30' fill='%23FFD700'/></svg>">
+    <title>캐릭터 알림 앱</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .content {
+            padding: 30px 20px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon {
+            font-size: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #667eea;
+        }
+
+        .file-input-label:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .file-input-label.has-file {
+            border-color: #4caf50;
+            background: #f1f8f4;
+            color: #4caf50;
+        }
+
+        .preview-container {
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        .preview-image {
+            width: 180px;
+            height: 180px;
+            border-radius: 10px;
+            object-fit: contain;
+            border: 2px solid #ddd;
+            padding: 5px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #764ba2;
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.6);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            background: #764ba2;
+            box-shadow: 0 2px 12px rgba(102, 126, 234, 0.6);
+        }
+
+        .slider-value {
+            min-width: 60px;
+            text-align: right;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 16px;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 28px;
+            background: #ccc;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle.active {
+            background: #4caf50;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        .toggle.active .toggle-slider {
+            left: 25px;
+        }
+
+        .status-box {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .status-box.active {
+            background: #f1f8f4;
+            border-left-color: #4caf50;
+            color: #2e7d32;
+        }
+
+        .status-label {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-save:active {
+            transform: translateY(0);
+        }
+
+        .btn-test {
+            background: #f0f0f0;
+            color: #333;
+            border: 2px solid #ddd;
+        }
+
+        .btn-test:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .alert-box {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .alert-box.show {
+            display: block;
+        }
+
+        /* 알림 팝업 스타일 */
+        .notification-popup {
+            position: fixed;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+            opacity: 0;
+            pointer-events: none;
+            display: none;
+        }
+
+        .notification-popup.show {
+            display: block;
+            z-index: 10000;
+            pointer-events: auto;
+            opacity: 1;
+        }
+
+        .notification-container {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-image {
+            width: 280px;
+            height: 280px;
+            object-fit: contain;
+            filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.2));
+            animation: bounce 0.6s ease-in-out infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-15px);
+            }
+        }
+
+        .notification-text {
+            position: absolute;
+            top: -40px;
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+            background: none;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            white-space: nowrap;
+            text-shadow: 
+                -1px -1px 0 #000,
+                1px -1px 0 #000,
+                -1px 1px 0 #000,
+                1px 1px 0 #000,
+                -2px 0 0 #000,
+                2px 0 0 #000,
+                0 -2px 0 #000,
+                0 2px 0 #000,
+                -1px 0 0 #000,
+                1px 0 0 #000,
+                0 -1px 0 #000,
+                0 1px 0 #000;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: -25px;
+            right: -25px;
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: none;
+            color: #667eea;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-btn:hover {
+            color: #764ba2;
+            transform: scale(1.2);
+        }
+
+        /* 반응형 디자인 */
+        @media (max-width: 480px) {
+            .header {
+                padding: 25px 15px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .notification-popup {
+                padding: 30px 20px;
+                max-width: 280px;
+            }
+
+            .notification-image {
+                width: 120px;
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="content">
+            <div class="alert-box" id="alertBox"></div>
+
+            <!-- 캐릭터 선택 섹션 -->
+            <div class="section">
+                <div class="section-title">
+                    <span class="icon">🖼️</span>
+                    캐릭터 선택
+                </div>
+                <div class="form-group">
+                    <label>GIF 파일 업로드</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="gifInput" accept=".gif,.jpg,.jpeg,.png,.webp,image/*" />
+                        <label for="gifInput" class="file-input-label">
+                            📤 GIF 파일을 선택하세요
+                        </label>
+                    </div>
+                    <div class="preview-container" id="previewContainer" style="display: none;">
+                        <img id="previewImage" class="preview-image" />
+                        <p style="font-size: 12px; color: #999; margin-top: 10px;" id="fileName"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 알림 간격 설정 -->
+            <div class="section">
+                <div class="section-title">
+                    <span class="icon">⏱️</span>
+                    알림 간격
+                    <p style="font-size: 12px; color: #999; margin-left: auto;">30분 ~ 4시간</p>
+                </div>
+                <div class="form-group">
+                    <div class="slider-container">
+                        <input type="range" id="intervalSlider" min="30" max="240" value="120" step="30" />
+                        <div class="slider-value">
+                            <span id="intervalValue">120</span>분
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 노출시간 설정 -->
+            <div class="section">
+                <div class="section-title">
+                    <span class="icon">👀</span>
+                    이미지 노출시간
+                    <p style="font-size: 12px; color: #999; margin-left: auto;">5초 ~ 30초</p>
+                </div>
+                <div class="form-group">
+                    <div class="slider-container">
+                        <input type="range" id="durationSlider" min="5" max="30" value="15" step="1" />
+                        <div class="slider-value">
+                            <span id="durationValue">15</span>초
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 메시지 설정 -->
+            <div class="section">
+                <div class="section-title">
+                    <span class="icon">💬</span>
+                    알림 메시지
+                    <p style="font-size: 12px; color: #999; margin-left: auto;">최대 30글자</p>
+                </div>
+                <div class="form-group">
+                    <input type="text" id="messageInput" placeholder="알림! 🎉" maxlength="30" style="width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px;">
+                </div>
+            </div>
+
+            <!-- 버튼 그룹 -->
+            <div class="button-group">
+                <button class="btn-save" id="saveBtn">저장 & 시작</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알림 팝업 -->
+    <div class="notification-popup" id="notificationPopup">
+        <div class="notification-container">
+            <div class="notification-text">알림! 🎉</div>
+            <button class="close-btn" id="closeNotificationBtn">✕</button>
+            <img id="notificationImage" class="notification-image" />
+        </div>
+    </div>
+
+    <script>
+        // 상태 관리
+        let appState = {
+            characterGif: null,
+            notificationInterval: 120, // 분 단위
+            notificationMessage: '알림! 🎉',
+            notificationDuration: 15, // 초 단위
+            lastNotificationTime: null,
+            isActive: false,
+            notificationTimer: null
+        };
+
+        // 로컬스토리지에서 상태 복원
+        function loadState() {
+            const saved = localStorage.getItem('characterAppState');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                // characterGif는 매번 새로 선택하도록 제거
+                appState = { 
+                    ...appState, 
+                    ...parsed,
+                    characterGif: null  // GIF는 복원하지 않음
+                };
+                updateUI();
+            }
+        }
+
+        // 상태 저장
+        function saveState() {
+            const toSave = {
+                characterGif: appState.characterGif,
+                notificationInterval: appState.notificationInterval,
+                notificationMessage: appState.notificationMessage,
+                notificationDuration: appState.notificationDuration,
+                lastNotificationTime: appState.lastNotificationTime,
+                isActive: appState.isActive
+            };
+            localStorage.setItem('characterAppState', JSON.stringify(toSave));
+        }
+
+        // UI 업데이트
+        function updateUI() {
+            // 슬라이더
+            document.getElementById('intervalSlider').value = appState.notificationInterval;
+            document.getElementById('intervalValue').textContent = appState.notificationInterval;
+
+            // 노출시간 슬라이더
+            document.getElementById('durationSlider').value = appState.notificationDuration;
+            document.getElementById('durationValue').textContent = appState.notificationDuration;
+
+            // 메시지 입력
+            document.getElementById('messageInput').value = appState.notificationMessage;
+
+            // 미리보기
+            if (appState.characterGif) {
+                document.getElementById('previewImage').src = appState.characterGif;
+                document.getElementById('previewContainer').style.display = 'block';
+                document.getElementById('fileName').textContent = '캐릭터 설정됨';
+                document.querySelector('.file-input-label').classList.add('has-file');
+                document.querySelector('.file-input-label').textContent = '✓ GIF 파일 선택됨';
+            }
+        }
+
+        // GIF 파일 선택
+        document.getElementById('gifInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    appState.characterGif = event.target.result;
+                    document.getElementById('previewImage').src = appState.characterGif;
+                    document.getElementById('previewContainer').style.display = 'block';
+                    document.getElementById('fileName').textContent = file.name;
+                    document.querySelector('.file-input-label').classList.add('has-file');
+                    document.querySelector('.file-input-label').innerHTML = '✓ ' + file.name + ' 선택됨';
+                    showAlert('파일이 선택되었습니다. 저장하세요.', 'info');
+                };
+                reader.readAsDataURL(file);
+            }
+            // 같은 파일을 다시 선택할 수 있도록 value 초기화
+            this.value = '';
+        });
+
+        // 슬라이더 변경
+        document.getElementById('intervalSlider').addEventListener('input', function(e) {
+            appState.notificationInterval = parseInt(e.target.value);
+            document.getElementById('intervalValue').textContent = appState.notificationInterval;
+        });
+
+        // 노출시간 슬라이더 변경
+        document.getElementById('durationSlider').addEventListener('input', function(e) {
+            appState.notificationDuration = parseInt(e.target.value);
+            document.getElementById('durationValue').textContent = appState.notificationDuration;
+        });
+
+        // 메시지 입력 변경
+        document.getElementById('messageInput').addEventListener('input', function(e) {
+            appState.notificationMessage = e.target.value || '알림! 🎉';
+        });
+
+        // 저장 & 시작 버튼
+        document.getElementById('saveBtn').addEventListener('click', function() {
+            if (!appState.characterGif) {
+                showAlert('먼저 캐릭터를 선택하세요.', 'warning');
+                return;
+            }
+
+            appState.isActive = true;
+            appState.lastNotificationTime = Date.now();
+            saveState();
+
+            // Electron 앱에서 실행 중인 경우
+            if (window.electronAPI) {
+                const config = {
+                    notificationInterval: appState.notificationInterval,
+                    characterGif: appState.characterGif,
+                    notificationMessage: appState.notificationMessage,
+                    notificationDuration: appState.notificationDuration
+                };
+
+                window.electronAPI.startNotification(config);
+
+                // 창 최소화
+                setTimeout(() => {
+                    window.electronAPI.minimizeWindow();
+                }, 500);
+            } else {
+                // 웹 버전에서는 기존대로 스케줄링
+                scheduleNextNotification();
+            }
+
+            showAlert('알림이 시작되었습니다!', 'success');
+        });
+
+        // 알림 팝업 표시
+        function showNotification() {
+            const popup = document.getElementById('notificationPopup');
+            document.getElementById('notificationImage').src = appState.characterGif;
+            document.querySelector('.notification-text').textContent = appState.notificationMessage;
+            
+            popup.classList.add('show');
+
+            // 설정한 시간 후 사라짐
+            setTimeout(() => {
+                popup.classList.remove('show');
+            }, appState.notificationDuration * 1000);
+        }
+
+        // 다음 알림 예약
+        function scheduleNextNotification() {
+            if (appState.notificationTimer) {
+                clearTimeout(appState.notificationTimer);
+            }
+
+            const delay = appState.notificationInterval * 60000; // 분을 밀리초로 변환
+            
+            appState.notificationTimer = setTimeout(() => {
+                if (appState.isActive) {
+                    appState.lastNotificationTime = Date.now();
+                    saveState();
+                    showNotification();
+                    scheduleNextNotification();
+                }
+            }, delay);
+        }
+
+        // 알림 닫기
+        document.getElementById('closeNotificationBtn').addEventListener('click', function() {
+            document.getElementById('notificationPopup').classList.remove('show');
+        });
+
+        // 알림 메시지 표시
+        function showAlert(message, type = 'info') {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.textContent = message;
+            alertBox.classList.add('show');
+
+            if (type === 'success') {
+                alertBox.style.background = '#d4edda';
+                alertBox.style.borderColor = '#28a745';
+                alertBox.style.color = '#155724';
+            } else if (type === 'warning') {
+                alertBox.style.background = '#fff3cd';
+                alertBox.style.borderColor = '#ffc107';
+                alertBox.style.color = '#856404';
+            } else {
+                alertBox.style.background = '#d1ecf1';
+                alertBox.style.borderColor = '#17a2b8';
+                alertBox.style.color = '#0c5460';
+            }
+
+            setTimeout(() => {
+                alertBox.classList.remove('show');
+            }, 3000);
+        }
+
+        // 초기화
+        // 로컬스토리지 완전 초기화
+        localStorage.removeItem('characterAppState');
+        loadState();
+
+        // 앱이 활성화되어 있으면 알림 재개
+        if (appState.isActive && appState.characterGif) {
+            scheduleNextNotification();
+        }
+
+        // 페이지를 벗어날 때 상태 저장
+        window.addEventListener('beforeunload', saveState);
+
+        // Electron 앱 감지 및 초기화
+        if (window.electronAPI) {
+            console.log('Electron 앱에서 실행 중입니다.');
+
+            // 위젯에서 GIF 데이터 요청 받기
+            if (window.ipcRenderer) {
+                window.ipcRenderer.on('request-gif-data', () => {
+                    window.ipcRenderer.send('send-gif-data', appState.characterGif);
+                });
+            }
+        }
+    </script>
+</body>
+</html>
